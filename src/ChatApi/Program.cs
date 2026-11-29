@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using ChatApi.Data;
 using ChatApi.Endpoints;
+using ChatApi.Hubs;
 using ChatApi.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,15 @@ builder.Services.AddDbContext<ChatDbContext>(options =>
         sqlServer => sqlServer.EnableRetryOnFailure()));
 builder.Services.AddScoped<IConversationService, ConversationService>();
 builder.Services.AddSignalR();
+builder.Services
+    .AddOptions<RabbitMqOptions>()
+    .Bind(builder.Configuration.GetSection(RabbitMqOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.HostName), "RabbitMQ:HostName is required.")
+    .Validate(options => options.Port is > 0 and <= 65535, "RabbitMQ:Port must be a valid TCP port.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ExchangeName), "RabbitMQ:ExchangeName is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.QueueName), "RabbitMQ:QueueName is required.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -49,6 +60,7 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/", () => TypedResults.Ok(new { service = "ChatApi", status = "ready" }))
     .WithSummary("Check ChatApi readiness");
 app.MapConversationEndpoints();
+app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();
 

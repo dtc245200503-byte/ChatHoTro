@@ -121,7 +121,7 @@ public sealed class ConversationService(
         return messages.Select(ToDto).ToArray();
     }
 
-    public async Task<ConversationDto?> CloseAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ConversationCloseResult?> CloseAsync(Guid id, CancellationToken cancellationToken)
     {
         var conversation = await dbContext.Conversations
             .Include(item => item.Participants)
@@ -134,7 +134,7 @@ public sealed class ConversationService(
         if (conversation.Status == ConversationStatus.Closed)
         {
             logger.LogInformation("Conversation {ConversationId} was already closed", id);
-            return ToDto(conversation);
+            return new ConversationCloseResult(ToDto(conversation), NewlyClosed: false);
         }
 
         conversation.Status = ConversationStatus.Closed;
@@ -145,7 +145,7 @@ public sealed class ConversationService(
             "Closed conversation {ConversationId} at {ClosedAt}",
             conversation.Id,
             conversation.ClosedAt);
-        return ToDto(conversation);
+        return new ConversationCloseResult(ToDto(conversation), NewlyClosed: true);
     }
 
     private static ConversationDto ToDto(ConversationEntity conversation) =>

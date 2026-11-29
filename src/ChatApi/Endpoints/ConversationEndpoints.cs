@@ -1,6 +1,8 @@
 using Contracts;
 using ChatApi.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.SignalR;
+using ChatApi.Hubs;
 
 namespace ChatApi.Endpoints;
 
@@ -139,11 +141,34 @@ public static class ConversationEndpoints
     private static async Task<Results<Ok<ConversationDto>, NotFound>> CloseAsync(
         Guid id,
         IConversationService conversationService,
+        IHubContext<ChatHub> hubContext,
+        IRabbitMqPublisher rabbitMqPublisher,
         CancellationToken cancellationToken)
     {
-        var conversation = await conversationService.CloseAsync(id, cancellationToken);
-        return conversation is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(conversation);
+        var result = await conversationService.CloseAsync(id, cancellationToken);
+        if (result is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (result.NewlyClosed)
+        {
+            var groupName = ChatHub.GetGroupName(id);
+            await hubContext.Clients.Group(groupName).SendAsync(
+                "ConversationClosed",
+                result.Conversation,
+                cancellationToken);
+
+            var closedEvent = new ConversationClosedEvent(
+                Guid.NewGuid(),
+                id,
+                ConversationStatus.Closed,
+                ClosedByParticipantId: null,
+                ClosedByParticipantName: null,
+                ClosedAt: result.Conversation.ClosedAt!.Value);
+            await rabbitMqPublisher.PublishAsync(closedEvent, cancellationToken);
+        }
+
+        return TypedResults.Ok(result.Conversation);
     }
 }

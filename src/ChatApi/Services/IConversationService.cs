@@ -14,5 +14,5 @@ public interface IConversationService
 
     Task<IReadOnlyList<MessageDto>?> GetMessagesAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<ConversationDto?> CloseAsync(Guid id, CancellationToken cancellationToken);
+    Task<ConversationCloseResult?> CloseAsync(Guid id, CancellationToken cancellationToken);
 }

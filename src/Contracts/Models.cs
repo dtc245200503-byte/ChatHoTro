@@ -65,9 +65,9 @@ public sealed record MessageSentEvent(
     Guid EventId,
     Guid MessageId,
     Guid ConversationId,
-    Guid ParticipantId,
-    string ParticipantName,
-    ParticipantRole ParticipantRole,
+    Guid SenderId,
+    string SenderName,
+    ParticipantRole SenderRole,
     string Content,
     DateTimeOffset SentAt);
 
