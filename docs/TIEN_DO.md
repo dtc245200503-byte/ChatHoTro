@@ -8,10 +8,10 @@ Hệ thống chat hỗ trợ trực tuyến phân tán bằng C#, ASP.NET Core M
 - [x] Giai đoạn 2: `ChatApi` - EF Core SQL Server + 5 Minimal API (`POST /conversations`, `GET /conversations`, `GET /conversations/{id}`, `GET /conversations/{id}/messages`, `POST /conversations/{id}/close`)
 - [x] Giai đoạn 3: `ChatApi` - SignalR Hub (`/hubs/chat`) phân nhóm theo phiên, join/send/close realtime + publish RabbitMQ
 - [x] Giai đoạn 4: `HistoryWorker` - Consume RabbitMQ, lưu/cập nhật lịch sử hội thoại, idempotent & ack/nack phục hồi khi dừng/bật lại
-- [ ] Giai đoạn 5: `client-web` (Customer & Agent) + `Dockerfile` từng service + `docker-compose.yml` + `.env.example`
+- [x] Giai đoạn 5: `client-web` (Customer & Agent) + `Dockerfile` từng service + `docker-compose.yml` + `.env.example`
 - [ ] Giai đoạn 6: `README.md`, khung báo cáo BTL và kiểm thử build/chạy tổng thể
 
 ## Nhật ký hiện tại
-- Giai đoạn đang làm: Giai đoạn 5 - `client-web`, Dockerfile từng service, Docker Compose và `.env.example`
-- Việc vừa hoàn thành: Hoàn thành Giai đoạn 4: `HistoryWorker` consume `message.sent`/`conversation.closed`, lưu lịch sử hội thoại và `ProcessedEvents` idempotent trong transaction; ack/nack, retry DB lúc khởi động và tự kết nối lại RabbitMQ; build toàn solution thành công (0 warning, 0 error)
-- Vấn đề / lưu ý đang gặp: Chưa kiểm thử tích hợp với RabbitMQ/SQL Server đang chạy theo yêu cầu môi trường; có thể ghi đè cấu hình bằng `ConnectionStrings__DefaultConnection` và các biến `RabbitMQ__*`.
+- Giai đoạn đang làm: Giai đoạn 6 - `README.md`, khung báo cáo BTL và kiểm thử build/chạy tổng thể
+- Việc vừa hoàn thành: Hoàn thành Giai đoạn 5: giao diện `client-web` cho Customer/Agent và demo song song, chat SignalR realtime, trạng thái Waiting/Active/Closed và tải lịch sử; cấu hình CORS theo origin; Dockerfile cho ba service, Compose có healthcheck/dependency/volume và `.env.example`; `dotnet build ChatHoTro.slnx` thành công (0 warning, 0 error)
+- Vấn đề / lưu ý đang gặp: Chưa build/chạy Docker Compose hoặc kiểm thử tích hợp SQL Server/RabbitMQ; theo giới hạn Smart App Control, chỉ build solution trên host Windows và để kiểm thử container cho môi trường Linux. Có thể ghi đè cấu hình bằng `ConnectionStrings__DefaultConnection`, các biến `RabbitMQ__*` và `Cors__AllowedOrigins__*`.

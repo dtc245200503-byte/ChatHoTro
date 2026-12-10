@@ -36,7 +36,17 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:5500", "http://localhost:8080"];
+    ?? ["http://localhost:8080", "http://localhost:5500", "http://127.0.0.1:8080"];
+allowedOrigins = allowedOrigins
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException("Cors:AllowedOrigins must contain at least one origin.");
+}
+
 builder.Services.AddCors(options =>
     options.AddPolicy("Client", policy =>
         policy.WithOrigins(allowedOrigins)

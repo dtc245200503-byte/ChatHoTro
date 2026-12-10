@@ -1,0 +1,4 @@
+window.chatHoTroConfig = {
+  apiBaseUrl: "${CHAT_API_BASE_URL}",
+  hubUrl: "${CHAT_HUB_URL}"
+};

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>ChatHoTro | Hỗ trợ đơn hàng</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="ChatHoTro trang chủ">
+      <span class="brand-mark">CH</span>
+      <span>
+        <strong>ChatHoTro</strong>
+        <small>Đồng hành cùng đơn hàng của bạn</small>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <label class="mode-control" for="view-mode">
+        <span>Chế độ xem</span>
+        <select id="view-mode">
+          <option value="split">Demo song song</option>
+          <option value="customer">Khách hàng</option>
+          <option value="agent">Nhân viên CSKH</option>
+        </select>
+      </label>
+      <button class="button button-quiet" id="toggle-settings" type="button" aria-expanded="false">
+        Kết nối
+      </button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="settings-panel" id="settings-panel" hidden>
+      <div>
+        <label for="api-base-url">API base URL</label>
+        <input id="api-base-url" type="url" autocomplete="url" placeholder="http://localhost:8081">
+      </div>
+      <div>
+        <label for="hub-url">SignalR hub URL</label>
+        <input id="hub-url" type="url" autocomplete="url" placeholder="http://localhost:8081/hubs/chat">
+      </div>
+      <button class="button button-primary" id="save-settings" type="button">Lưu cấu hình</button>
+      <p class="settings-hint">CORS phải cho phép origin của trang này. API và Hub có thể chạy ở host/port khác nhau.</p>
+    </section>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">TRUNG TÂM HỖ TRỢ ĐƠN HÀNG</p>
+        <h1>Xin chào, chúng tôi có thể giúp gì?</h1>
+        <p class="intro-copy">Tra cứu đơn hàng, cập nhật địa chỉ nhận, xử lý thanh toán hoặc mã giảm giá — đội ngũ CSKH luôn sẵn sàng.</p>
+      </div>
+      <div class="lifecycle" aria-label="Vòng đời hội thoại">
+        <span class="lifecycle-step"><i></i> Chờ hỗ trợ</span>
+        <span class="lifecycle-line"></span>
+        <span class="lifecycle-step"><i></i> Đang tư vấn</span>
+        <span class="lifecycle-line"></span>
+        <span class="lifecycle-step"><i></i> Đã kết thúc</span>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace">
+      <article class="view-panel customer-panel" id="customer-panel">
+        <div class="panel-heading">
+          <div class="panel-icon customer-icon" aria-hidden="true">K</div>
+          <div>
+            <p class="eyebrow">GÓC NHÌN KHÁCH HÀNG</p>
+            <h2>Khách hàng</h2>
+          </div>
+          <span class="role-badge customer-badge">Customer</span>
+        </div>
+
+        <form class="create-form" id="customer-create-form">
+          <h3>Bắt đầu phiên hỗ trợ</h3>
+          <div class="form-grid">
+            <label>
+              Tên khách hàng
+              <input id="customer-name" name="customerName" maxlength="200" required placeholder="Ví dụ: Nguyễn Minh Anh">
+            </label>
+            <label>
+              Mã đơn hàng <span class="optional">(không bắt buộc)</span>
+              <input id="customer-order-code" name="orderCode" maxlength="64" placeholder="Ví dụ: DH-2026-1048">
+            </label>
+          </div>
+          <label>
+            Chủ đề cần hỗ trợ
+            <select id="customer-subject" name="subject">
+              <option value="Tra cứu trạng thái đơn hàng">Tra cứu trạng thái đơn hàng</option>
+              <option value="Thay đổi địa chỉ nhận hàng">Thay đổi địa chỉ nhận hàng</option>
+              <option value="Lỗi thanh toán">Lỗi thanh toán</option>
+              <option value="Mã giảm giá">Mã giảm giá</option>
+              <option value="Khác">Vấn đề khác</option>
+            </select>
+          </label>
+          <label>
+            Tin nhắn mở đầu
+            <textarea id="customer-opening-message" name="initialMessage" maxlength="4000" required rows="3" placeholder="Mô tả ngắn gọn vấn đề bạn đang gặp..."></textarea>
+          </label>
+          <button class="button button-primary button-wide" type="submit">Tạo phiên hỗ trợ</button>
+        </form>
+
+        <div class="join-existing">
+          <label for="customer-existing-id">Hoặc mở phiên đang có bằng mã phiên</label>
+          <div class="inline-form">
+            <input id="customer-existing-id" placeholder="Mã phiên (UUID)" autocomplete="off">
+            <button class="button button-secondary" id="customer-join-existing" type="button">Mở phiên</button>
+          </div>
+        </div>
+
+        <section class="conversation-area" aria-live="polite">
+          <div class="conversation-heading">
+            <div>
+              <p class="eyebrow">CUỘC TRÒ CHUYỆN</p>
+              <h3 id="customer-conversation-title">Chưa có phiên được chọn</h3>
+            </div>
+            <span class="status-pill status-empty" id="customer-status">Chưa kết nối</span>
+          </div>
+          <div class="conversation-meta" id="customer-meta"></div>
+          <div class="message-list" id="customer-messages" role="log" aria-label="Tin nhắn với nhân viên"></div>
+          <form class="message-form" id="customer-message-form">
+            <textarea id="customer-message-input" maxlength="4000" rows="2" placeholder="Nhập tin nhắn..." aria-label="Tin nhắn khách hàng" disabled></textarea>
+            <button class="button button-primary" type="submit" disabled>Gửi</button>
+          </form>
+          <div class="conversation-actions">
+            <button class="button button-danger" id="customer-close" type="button" disabled>Kết thúc phiên</button>
+            <button class="button button-quiet" id="customer-refresh" type="button" disabled>Tải lại tin nhắn</button>
+          </div>
+        </section>
+      </article>
+
+      <article class="view-panel agent-panel" id="agent-panel">
+        <div class="panel-heading">
+          <div class="panel-icon agent-icon" aria-hidden="true">CS</div>
+          <div>
+            <p class="eyebrow">GÓC NHÌN NHÂN VIÊN CSKH</p>
+            <h2>Hàng đợi hỗ trợ</h2>
+          </div>
+          <span class="role-badge agent-badge">Agent</span>
+        </div>
+
+        <div class="agent-toolbar">
+          <label>
+            Tên nhân viên
+            <input id="agent-name" maxlength="200" value="Nhân viên CSKH" placeholder="Tên nhân viên">
+          </label>
+          <label>
+            Lọc trạng thái
+            <select id="agent-status-filter">
+              <option value="">Tất cả phiên</option>
+              <option value="Waiting">Chờ hỗ trợ</option>
+              <option value="Active">Đang tư vấn</option>
+              <option value="Closed">Đã kết thúc</option>
+            </select>
+          </label>
+          <button class="button button-secondary" id="agent-refresh-list" type="button">Làm mới</button>
+        </div>
+        <div class="conversation-list" id="agent-conversation-list" aria-live="polite">
+          <p class="empty-state">Chọn “Làm mới” để xem các phiên hỗ trợ.</p>
+        </div>
+
+        <section class="conversation-area agent-conversation-area" aria-live="polite">
+          <div class="conversation-heading">
+            <div>
+              <p class="eyebrow">PHIÊN ĐANG XỬ LÝ</p>
+              <h3 id="agent-conversation-title">Chưa có phiên được chọn</h3>
+            </div>
+            <span class="status-pill status-empty" id="agent-status">Chưa kết nối</span>
+          </div>
+          <div class="conversation-meta" id="agent-meta"></div>
+          <div class="message-list" id="agent-messages" role="log" aria-label="Tin nhắn với khách hàng"></div>
+          <form class="message-form" id="agent-message-form">
+            <textarea id="agent-message-input" maxlength="4000" rows="2" placeholder="Trả lời khách hàng..." aria-label="Tin nhắn nhân viên" disabled></textarea>
+            <button class="button button-primary" type="submit" disabled>Gửi</button>
+          </form>
+          <div class="conversation-actions">
+            <button class="button button-danger" id="agent-close" type="button" disabled>Đóng phiên</button>
+            <button class="button button-quiet" id="agent-refresh-messages" type="button" disabled>Tải lại tin nhắn</button>
+          </div>
+        </section>
+      </article>
+    </section>
+
+    <section class="event-log-panel">
+      <div class="event-log-heading">
+        <div>
+          <p class="eyebrow">DEMO & CHẨN ĐOÁN</p>
+          <h2>Nhật ký hoạt động</h2>
+        </div>
+        <button class="button button-quiet" id="clear-log" type="button">Xóa nhật ký</button>
+      </div>
+      <div class="event-log" id="event-log" role="log" aria-live="polite">
+        <p class="log-entry log-muted">Sẵn sàng kết nối API và SignalR.</p>
+      </div>
+    </section>
+    <footer>ChatHoTro · Hỗ trợ đơn hàng xuyên suốt từ lúc chờ đến khi giải quyết xong.</footer>
+  </main>
+</body>
+</html>
