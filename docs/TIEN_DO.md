@@ -9,9 +9,10 @@ Hệ thống chat hỗ trợ trực tuyến phân tán bằng C#, ASP.NET Core M
 - [x] Giai đoạn 3: `ChatApi` - SignalR Hub (`/hubs/chat`) phân nhóm theo phiên, join/send/close realtime + publish RabbitMQ
 - [x] Giai đoạn 4: `HistoryWorker` - Consume RabbitMQ, lưu/cập nhật lịch sử hội thoại, idempotent & ack/nack phục hồi khi dừng/bật lại
 - [x] Giai đoạn 5: `client-web` (Customer & Agent) + `Dockerfile` từng service + `docker-compose.yml` + `.env.example`
-- [ ] Giai đoạn 6: `README.md`, khung báo cáo BTL và kiểm thử build/chạy tổng thể
+- [x] Giai đoạn 6: `README.md`, khung báo cáo BTL và kiểm thử build/chạy tổng thể
 
 ## Nhật ký hiện tại
-- Giai đoạn đang làm: Giai đoạn 6 - `README.md`, khung báo cáo BTL và kiểm thử build/chạy tổng thể
-- Việc vừa hoàn thành: Hoàn thành Giai đoạn 5: giao diện `client-web` cho Customer/Agent và demo song song, chat SignalR realtime, trạng thái Waiting/Active/Closed và tải lịch sử; cấu hình CORS theo origin; Dockerfile cho ba service, Compose có healthcheck/dependency/volume và `.env.example`; `dotnet build ChatHoTro.slnx` thành công (0 warning, 0 error)
-- Vấn đề / lưu ý đang gặp: Chưa build/chạy Docker Compose hoặc kiểm thử tích hợp SQL Server/RabbitMQ; theo giới hạn Smart App Control, chỉ build solution trên host Windows và để kiểm thử container cho môi trường Linux. Có thể ghi đè cấu hình bằng `ConnectionStrings__DefaultConnection`, các biến `RabbitMQ__*` và `Cors__AllowedOrigins__*`.
+- Giai đoạn đang làm: Hoàn tất Giai đoạn 6/6.
+- Việc vừa hoàn thành: Viết `README.md` hướng dẫn hệ thống, kiến trúc, API/SignalR, cấu hình Compose và demo; tạo khung báo cáo BTL tại `docs/BAO_CAO_BTL.md`; đối chiếu tài liệu với mã nguồn hiện tại.
+- Kết quả kiểm thử thực tế: `dotnet build ChatHoTro.slnx` thành công (0 warning, 0 error); `docker compose config --quiet` thành công (exit code 0).
+- Vấn đề / lưu ý: Chưa chạy `docker compose build` hoặc kiểm thử tích hợp container vì Docker CLI không kết nối được Docker Engine (`dockerDesktopLinuxEngine` pipe không tồn tại). Chưa xác nhận runtime SQL Server/RabbitMQ. Cấu hình có thể ghi đè bằng `ConnectionStrings__DefaultConnection`, các biến `RabbitMQ__*` và `Cors__AllowedOrigins__*`.
